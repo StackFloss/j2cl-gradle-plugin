@@ -4,8 +4,6 @@ Gradle plugin that transpiles Java to JavaScript or WebAssembly with [J2CL](http
 the Closure Compiler and Binaryen. It is a Gradle port of the Maven plugin
 [treblereel/j2cl-maven-plugin-ng](https://github.com/treblereel/j2cl-maven-plugin-ng); see `NOTICE`.
 
-Work in progress: see `PLAN.md` for the phases.
-
 ## Usage
 
 ```groovy
@@ -121,6 +119,25 @@ running them, like Maven's `skipTests`; `-x j2clTest` skips them entirely.
 
 The test sources of a J2CL application are J2CL tests, so the plugin skips Gradle's JVM `test` task. A project
 with JVM tests as well can turn it back on with `tasks.named('test') { setOnlyIf { true } }`.
+
+### Shared cache
+
+Each project keeps its stages in its build directory. With `sharedCacheDir` set, the stages of jar dependencies
+whose own dependencies are all jars (the libraries) are built once per machine instead, and every build and project
+that uses the same folder reuses them:
+
+```groovy
+j2cl {
+    sharedCacheDir = file("${gradle.gradleUserHomeDir}/j2cl-shared") // default: unset, no shared cache
+    sharedCacheVerify = true   // check every file of an entry against its manifest on each use; default false
+    sharedCacheMaxAgeDays = 30 // entries unused this long are deleted; default 30
+}
+```
+
+Entries are immutable, named by a hash of the jar, the jars it compiles against and the settings, and published by
+an atomic move, so concurrent builds need no locks. An entry with a missing or resized file is moved aside with a
+warning and rebuilt. Entries live under a folder named for the plugin version, so a new version never reuses an
+older one's entries.
 
 ### Watch
 
