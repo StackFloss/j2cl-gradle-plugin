@@ -1,0 +1,7 @@
+subprojects {
+    group = 'org.treblereel.j2cl.plugin.tests'
+    version = '1.0'
+    repositories {
+        mavenCentral()
+    }
+}

@@ -1,0 +1,13 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation 'com.squareup:javapoet:1.13.0'
+    implementation 'com.google.auto:auto-common:1.0.1'
+}
+
+// The Maven fixture compiles the processor with <proc>none</proc>.
+tasks.named('compileJava') {
+    options.compilerArgs.add('-proc:none')
+}

@@ -1,0 +1,11 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.jsinterop:jsinterop-annotations:2.1.0'
+}

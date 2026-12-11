@@ -1,0 +1,11 @@
+J2CL Gradle Plugin
+
+This product is a port of j2cl-maven-plugin-ng
+(https://github.com/treblereel/j2cl-maven-plugin-ng),
+Copyright Dmitrii Tikhomirov (Treblereel), licensed under the Apache License, Version 2.0.
+Much of the build-tool-neutral code (tasks, tools, XTB handling, Closure library resources,
+summary.proto) is copied from that project, with changes to remove its Maven dependencies.
+
+The bundled Closure library files under src/main/resources/closure/library come from
+https://github.com/bazelbuild/rules_closure (Copyright The Closure Library Authors and
+The Closure Compiler Authors), licensed under the Apache License, Version 2.0.

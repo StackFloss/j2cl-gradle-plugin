@@ -1,0 +1,20 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+dependencies {
+    implementation 'com.google.elemental2:elemental2-dom:1.4.0'
+    implementation 'org.treblereel.j2cl.processors:annotations:0.9'
+    implementation project(':module2')
+    annotationProcessor 'org.treblereel.j2cl.processors:processors:0.9'
+}
+
+tasks.named('compileJava') {
+    options.compilerArgs.add('-Amapstruct.defaultComponentModel=cdi')
+}
+
+j2cl {
+    compilationLevel = 'BUNDLE_JAR'
+    defines.put('goog.LOCALE', 'ru_RU')
+    defines.put('holder.value', 'TEST')
+}

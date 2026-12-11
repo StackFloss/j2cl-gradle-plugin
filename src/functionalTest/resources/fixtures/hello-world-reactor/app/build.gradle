@@ -1,0 +1,7 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+dependencies {
+    implementation project(':lib')
+}

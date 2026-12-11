@@ -1,0 +1,11 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+repositories {
+    mavenCentral()
+}
+
+j2cl {
+    defines.put('expect.assertions.armed', 'true')
+}

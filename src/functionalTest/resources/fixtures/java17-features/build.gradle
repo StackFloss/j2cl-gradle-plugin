@@ -1,0 +1,11 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+repositories {
+    mavenCentral()
+}
+
+j2cl {
+    compilationLevel = 'BUNDLE_JAR'
+}

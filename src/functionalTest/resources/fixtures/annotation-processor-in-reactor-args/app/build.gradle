@@ -1,0 +1,17 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+dependencies {
+    annotationProcessor project(':processor')
+}
+
+tasks.named('compileJava') {
+    options.compilerArgs.addAll(['-processor', 'com.example.MyProcessor'])
+}
+
+j2cl {
+    compilationLevel = 'BUNDLE_JAR'
+    defines.put('goog.LOCALE', 'fr')
+    annotationProcessorsArgs.put('optionName', 'my-option')
+}

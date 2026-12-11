@@ -1,0 +1,18 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.elemental2:elemental2-core:1.4.0'
+    implementation 'com.google.elemental2:elemental2-dom:1.4.0'
+    implementation 'com.google.elemental2:elemental2-indexeddb:1.4.0'
+    implementation 'com.google.elemental2:elemental2-media:1.4.0'
+    implementation 'com.google.elemental2:elemental2-promise:1.4.0'
+    implementation 'com.google.elemental2:elemental2-webgl:1.4.0'
+    implementation 'com.google.elemental2:elemental2-webstorage:1.4.0'
+    implementation 'com.google.elemental2:elemental2-webassembly:1.4.0'
+}

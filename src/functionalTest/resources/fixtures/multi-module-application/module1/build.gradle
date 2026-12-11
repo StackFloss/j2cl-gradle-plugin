@@ -1,0 +1,7 @@
+plugins {
+    id 'org.treblereel.j2cl.library'
+}
+
+dependencies {
+    implementation 'com.google.elemental2:elemental2-dom:1.4.0'
+}

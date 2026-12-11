@@ -1,0 +1,48 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.jsinterop:jsinterop-annotations:2.1.0'
+}
+
+// The Maven fixture's test executions: j2clTest is test-default, each variant another locale's tests.
+j2cl {
+    defines.put('holder.value', 'I guess something happened!')
+    variants {
+        cz {
+            tests = true
+            translationsFile = file('MyTranslationBundle_cz.xtb')
+            defines.put('goog.LOCALE', 'cz')
+            defines.put('holder.value', 'Asi se něco stalo!')
+        }
+        frMetaInf {
+            tests = true
+            translationsFile = file('src/main/resources/META-INF/MyTranslationBundle_fr.xtb')
+            defines.put('goog.LOCALE', 'fr')
+            defines.put('holder.value', "Je suppose qu'il s'est passé quelque chose !")
+        }
+        deJavaPkg {
+            tests = true
+            translationsFile = file('src/main/java/example/test/MyTranslationBundle_de.xtb')
+            defines.put('goog.LOCALE', 'de')
+            defines.put('holder.value', 'Ich schätze, es ist etwas passiert!')
+        }
+        czAuto {
+            tests = true
+            translationsAuto = true
+            defines.put('goog.LOCALE', 'cz')
+            defines.put('holder.value', 'Asi se něco stalo!')
+        }
+        escape {
+            tests = true
+            translationsAuto = true
+            defines.put('goog.LOCALE', 'zr')
+            defines.put('holder.testEscape', 'true')
+        }
+    }
+}

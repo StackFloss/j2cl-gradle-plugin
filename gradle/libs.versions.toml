@@ -1,0 +1,32 @@
+# Versions copied from j2cl-maven-plugin-ng/plugin/pom.xml (0.24.3-stackfloss.3).
+[versions]
+j2cl = "v20260906-1"
+closure = "v20261026"
+turbine = "0.14.0"
+protobuf = "4.36.1"
+junit = "5.14.4"
+htmlunit = "5.5.0"
+selenium = "4.48.0"
+protobufPlugin = "0.9.5"
+
+[libraries]
+j2cl-transpiler = { module = "org.treblereel.j2cl:transpiler", version.ref = "j2cl" }
+j2cl-gwtIncompatibleStripper = { module = "org.treblereel.j2cl:gwt-incompatible-stripper", version.ref = "j2cl" }
+j2cl-frontend = { module = "org.treblereel.j2cl:frontend", version.ref = "j2cl" }
+j2cl-common = { module = "org.treblereel.j2cl:common", version.ref = "j2cl" }
+j2cl-backendClosure = { module = "org.treblereel.j2cl:backend-closure", version.ref = "j2cl" }
+j2cl-backendWasm = { module = "org.treblereel.j2cl:backend-wasm", version.ref = "j2cl" }
+closure-compiler = { module = "com.google.javascript:closure-compiler-unshaded", version.ref = "closure" }
+closure-externs = { module = "com.google.javascript:closure-compiler-externs", version.ref = "closure" }
+turbine = { module = "com.google.turbine:turbine", version.ref = "turbine" }
+protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "protobuf" }
+protoc = { module = "com.google.protobuf:protoc", version.ref = "protobuf" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+htmlunit = { module = "org.htmlunit:htmlunit", version.ref = "htmlunit" }
+selenium-api = { module = "org.seleniumhq.selenium:selenium-api", version.ref = "selenium" }
+selenium-support = { module = "org.seleniumhq.selenium:selenium-support", version.ref = "selenium" }
+selenium-chromeDriver = { module = "org.seleniumhq.selenium:selenium-chrome-driver", version.ref = "selenium" }
+selenium-htmlunitDriver = { module = "org.seleniumhq.selenium:htmlunit3-driver", version.ref = "selenium" }
+
+[plugins]
+protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }

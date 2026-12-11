@@ -1,0 +1,17 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+dependencies {
+    // The tests call lib1 directly; lib2 depends on it too.
+    implementation project(':lib1')
+    implementation project(':lib2')
+}
+
+j2cl {
+    backend = 'WASM'
+    compilationLevel = 'BUNDLE'
+    test {
+        webdriver = 'chrome'
+    }
+}

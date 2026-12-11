@@ -1,0 +1,32 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.jsinterop:jsinterop-annotations:2.1.0'
+}
+
+j2cl {
+    backend = 'WASM'
+    compilationLevel = 'BUNDLE'
+    wasmEntryPoints = [
+            'example.wasm.Calculator#add',
+            'example.wasm.Calculator#subtract',
+            'example.wasm.Calculator#multiply',
+            'example.wasm.Calculator#factorial',
+            'example.wasm.Calculator#fibonacci',
+            'example.wasm.Calculator#isPrime',
+            'example.wasm.Benchmark#sortArray',
+            'example.wasm.Benchmark#computePrimes',
+            'example.wasm.JsBridge#addWithLog',
+            'example.wasm.JsBridge#fibonacciWithSteps',
+            'example.wasm.JsBridge#countPrimesWithProgress',
+            'example.wasm.DomDemo#createElements',
+            'example.wasm.DomDemo#updateElement',
+            'example.wasm.DomDemo#clearContainer',
+    ]
+}

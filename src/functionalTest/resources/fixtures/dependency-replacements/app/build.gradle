@@ -1,0 +1,14 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+dependencies {
+    implementation project(':gwt-entrypoint')
+    implementation 'com.google.jsinterop:jsinterop-annotations:2.1.0'
+    // Not in the Maven fixture: J2CL drops GWT itself, so only the project's EntryPoint is transpiled.
+    implementation 'org.gwtproject:gwt-user:2.12.1'
+}
+
+j2cl {
+    compilationLevel = 'BUNDLE_JAR'
+}

@@ -1,0 +1,2 @@
+rootProject.name = 'wasm-multi-module'
+include 'lib1', 'lib2', 'app'

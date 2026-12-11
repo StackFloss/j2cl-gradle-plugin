@@ -1,0 +1,2 @@
+rootProject.name = 'multi-module-application'
+include 'module1', 'module2', 'application'

@@ -1,0 +1,21 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+dependencies {
+    // Maven: a provided dependency that javac discovers. Gradle's javac only runs processors from this path.
+    annotationProcessor project(':processor')
+    implementation project(':resources')
+}
+
+processResources {
+    include 'app-*.txt'
+    exclude 'app-excluded.txt'
+    filesMatching('app-*.txt') {
+        expand(fixture: [message: 'filtered main resource'])
+    }
+}
+
+j2cl {
+    compilationLevel = 'BUNDLE_JAR'
+}

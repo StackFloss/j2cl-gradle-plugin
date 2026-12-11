@@ -1,0 +1,16 @@
+plugins {
+    id 'org.treblereel.j2cl'
+}
+
+repositories {
+    mavenCentral()
+}
+
+// HtmlUnit can't run WebAssembly: the tests run in Chrome.
+j2cl {
+    backend = 'WASM'
+    compilationLevel = 'BUNDLE'
+    test {
+        webdriver = 'chrome'
+    }
+}
