@@ -8,9 +8,12 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.LinkOption;
 import java.nio.file.PathMatcher;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -39,6 +42,7 @@ import com.google.javascript.jscomp.deps.SortedDependencies;
 import com.google.javascript.jscomp.parsing.parser.FeatureSet;
 import com.google.javascript.jscomp.transpile.BaseTranspiler;
 import com.google.javascript.jscomp.transpile.Transpiler;
+import org.treblereel.j2cl.plugin.Versions;
 import org.treblereel.j2cl.plugin.context.BuildContext;
 import org.treblereel.j2cl.plugin.log.BuildLog;
 import org.treblereel.j2cl.plugin.model.Dependency;
@@ -78,30 +82,34 @@ public class BundleJarTask extends TaskInput {
 
             List<Path> orderedBundleFiles = collectBundleFilesInOrder(selfBundled, depsBundled);
 
+            // Watch mode rebuilds into the same directory after every change, and the libraries' bundles and
+            // sources (thousands of files) rarely change: copy only what differs from the last build.
             for (Path bundleFile : orderedBundleFiles) {
-                Path targetFile = scriptDir.resolve(bundleFile.getFileName());
-                Files.copy(bundleFile, targetFile, StandardCopyOption.REPLACE_EXISTING);
+                copyIfChanged(bundleFile, scriptDir.resolve(bundleFile.getFileName()));
             }
 
             List<Path> jsZipBundleFiles = bundleJsZipFiles(scriptDir);
 
             Path sourcesDir = scriptDir.resolve("sources");
             Files.createDirectories(sourcesDir);
+            Set<Path> sources = new HashSet<>();
 
             Stream.concat(selfTranspiled.files().stream(), depsTranspiled.files().stream())
                     .forEach(fe -> {
                         try {
-                            Path targetPath = sourcesDir.resolve(fe.getSourcePath());
+                            Path targetPath = sourcesDir.resolve(fe.getSourcePath()).normalize();
                             Files.createDirectories(targetPath.getParent());
-                            Files.copy(fe.getAbsolutePath(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+                            copyIfChanged(fe.getAbsolutePath(), targetPath);
+                            sources.add(targetPath);
                         } catch (IOException e) {
                             throw new RuntimeException("Failed to copy source file " + fe.getSourcePath(), e);
                         }
                     });
 
             for (File zipFile : buildContext.getConfig().getJsZip()) {
-                extractZipSources(zipFile, sourcesDir);
+                extractZipSources(zipFile, sourcesDir, sources);
             }
+            deleteStaleSources(sourcesDir, sources);
 
             List<String> allBundleNames = new ArrayList<>();
             for (Path jsZipBundle : jsZipBundleFiles) {
@@ -125,6 +133,42 @@ public class BundleJarTask extends TaskInput {
      * each dependency's own output rather than recognized by path, so they are found wherever its stage lives (the
      * build's cache or sharedCacheDir).
      */
+    /**
+     * Copies a file unless the target already has its size and modification time (which the copy keeps), so an
+     * unchanged file costs one stat instead of a rewrite.
+     */
+    static void copyIfChanged(Path from, Path to) throws IOException {
+        BasicFileAttributes source = Files.readAttributes(from, BasicFileAttributes.class);
+        if (Files.isRegularFile(to, LinkOption.NOFOLLOW_LINKS)) {
+            BasicFileAttributes target = Files.readAttributes(to, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            if (target.size() == source.size() && target.lastModifiedTime().equals(source.lastModifiedTime())) {
+                return;
+            }
+        }
+        Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+    }
+
+    /**
+     * Deletes the files under sources that this build didn't write (the sources of deleted classes or of a library no
+     * longer used), then the directories left empty.
+     */
+    private static void deleteStaleSources(Path sourcesDir, Set<Path> sources) throws IOException {
+        List<Path> paths;
+        try (Stream<Path> walk = Files.walk(sourcesDir)) {
+            paths = walk.sorted(Comparator.reverseOrder()).toList();
+        }
+        for (Path path : paths) {
+            if (path.equals(sourcesDir)) continue;
+            if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+                try (Stream<Path> children = Files.list(path)) {
+                    if (children.findAny().isEmpty()) Files.delete(path);
+                }
+            } else if (!sources.contains(path.normalize())) {
+                Files.delete(path);
+            }
+        }
+    }
+
     private List<Path> collectBundleFilesInOrder(TaskOutput selfBundled, TaskOutput depsBundled) {
         List<Path> ordered = new ArrayList<>();
         Set<Path> added = new HashSet<>();
@@ -172,6 +216,36 @@ public class BundleJarTask extends TaskInput {
         List<Path> bundleFiles = new ArrayList<>();
 
         for (File zipFile : jsZips) {
+            String safeName = zipFile.getName().replaceAll("[^\\-_a-zA-Z0-9.]", "-")
+                    .replaceAll("\\.zip$|\\.jar$", "");
+            Path bundleFile = outputDir.resolve(safeName + ClosureBundleTask.BUNDLE_JS_EXTENSION);
+            // The bundle depends only on the zip and this plugin, so it is made once per zip, in the build's cache
+            Path cached = jsZipBundleCache(zipFile).resolve(bundleFile.getFileName());
+            if (!Files.isRegularFile(cached)) {
+                Path made = bundleJsZip(zipFile, Files.createTempFile(cached.getParent(), safeName, ".tmp"));
+                Files.move(made, cached, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            }
+            if (Files.size(cached) == 0) continue;
+            copyIfChanged(cached, bundleFile);
+            bundleFiles.add(bundleFile);
+        }
+
+        return bundleFiles;
+    }
+
+    /** The directory for one jsZip's bundle: named by the plugin version and the zip's path, size and time. */
+    private Path jsZipBundleCache(File zipFile) throws IOException {
+        String key = zipFile.getAbsolutePath() + "|" + zipFile.length() + "|" + zipFile.lastModified();
+        String hash = com.google.common.hash.Hashing.sha256().hashString(key, StandardCharsets.UTF_8).toString().substring(0, 16);
+        Path dir = buildContext.getOutputDirectory().resolve("jszip-bundles")
+                .resolve(Versions.PLUGIN_VERSION).resolve(hash);
+        Files.createDirectories(dir);
+        return dir;
+    }
+
+    /** Writes the zip's sources as one bundle to target; an empty file when the zip has none. */
+    private Path bundleJsZip(File zipFile, Path target) throws IOException {
+        {
             List<SourceFile> sourceFiles;
             try {
                 sourceFiles = FileUtils.readJsZip(zipFile.toPath(), Charset.defaultCharset());
@@ -179,7 +253,7 @@ public class BundleJarTask extends TaskInput {
                 throw new RuntimeException("Unable to read jsZip " + zipFile, e);
             }
 
-            if (sourceFiles.isEmpty()) continue;
+            if (sourceFiles.isEmpty()) return target;
 
             List<ClosureBundleTask.DependencyInfoAndSource> dependencyInfos = new ArrayList<>();
             Compiler jsCompiler = new ClosureCompiler(System.err);
@@ -216,12 +290,8 @@ public class BundleJarTask extends TaskInput {
                     ""
             )).useEval(true);
 
-            String safeName = zipFile.getName().replaceAll("[^\\-_a-zA-Z0-9.]", "-")
-                    .replaceAll("\\.zip$|\\.jar$", "");
-            Path bundleFile = outputDir.resolve(safeName + ClosureBundleTask.BUNDLE_JS_EXTENSION);
-
             try (BufferedWriter bundleOut = new BufferedWriter(
-                    new OutputStreamWriter(Files.newOutputStream(bundleFile), StandardCharsets.UTF_8))) {
+                    new OutputStreamWriter(Files.newOutputStream(target), StandardCharsets.UTF_8))) {
 
                 for (ClosureBundleTask.DependencyInfoAndSource info : sorter.getSortedList()) {
                     String code = info.getSource();
@@ -235,10 +305,8 @@ public class BundleJarTask extends TaskInput {
                 }
             }
 
-            bundleFiles.add(bundleFile);
+            return target;
         }
-
-        return bundleFiles;
     }
 
     private void generateLoaderScript(Path scriptFile, List<String> bundleNames) throws IOException {
@@ -297,7 +365,7 @@ public class BundleJarTask extends TaskInput {
             try {
                 Path outPath = outputDir.resolve(extractPublicResourcePath(resource.getSourcePath()));
                 Files.createDirectories(outPath.getParent());
-                Files.copy(resource.getAbsolutePath(), outPath, StandardCopyOption.REPLACE_EXISTING);
+                copyIfChanged(resource.getAbsolutePath(), outPath);
             } catch (IOException e) {
                 throw new RuntimeException("Unable to copy resource: " + resource.getSourcePath(), e);
             }
@@ -321,7 +389,12 @@ public class BundleJarTask extends TaskInput {
         return p;
     }
 
-    private void extractZipSources(File zipFile, Path sourceMapDir) throws IOException {
+    /**
+     * Extracts the zip's sources under sourceMapDir, adding each file to written. An entry is extracted again only when
+     * the file's size or time differs from the entry's (an extracted file gets the entry's time).
+     */
+    private void extractZipSources(File zipFile, Path sourceMapDir, Set<Path> written) throws IOException {
+        Path root = sourceMapDir.normalize();
         try (ZipFile zf = new ZipFile(zipFile)) {
             String commonPrefix = findCommonPrefix(zf);
             if (commonPrefix == null) return;
@@ -334,7 +407,23 @@ public class BundleJarTask extends TaskInput {
                 String name = entry.getName();
                 if (!name.startsWith(prefix)) continue;
                 String relative = name.substring(prefix.length());
+                Path target = root.resolve(relative).normalize();
+                FileTime time = entry.getLastModifiedTime();
+                if (target.startsWith(root) && time != null
+                        && Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+                    BasicFileAttributes existing = Files.readAttributes(target, BasicFileAttributes.class,
+                            LinkOption.NOFOLLOW_LINKS);
+                    if (existing.size() == entry.getSize() && existing.lastModifiedTime().equals(time)) {
+                        written.add(target);
+                        continue;
+                    }
+                }
+                // Validates the entry's path (no escaping sourceMapDir) before writing
                 FileUtils.extractZipEntry(zf, entry, sourceMapDir, relative);
+                if (time != null) {
+                    Files.setLastModifiedTime(target, time);
+                }
+                written.add(target);
             }
         }
     }

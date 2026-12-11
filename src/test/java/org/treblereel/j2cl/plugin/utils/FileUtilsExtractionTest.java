@@ -114,10 +114,8 @@ class FileUtilsExtractionTest {
     void sourceMapExtractorsRejectTraversalAfterCommonPrefix() throws Exception {
         Path jar = archive("pkg/good.js", "pkg/../../outside.js");
         for (Object task : new Object[]{new FinalTask(null, null, null), new BundleJarTask(null, null, null)}) {
-            var method = task.getClass().getDeclaredMethod("extractZipSources", File.class, Path.class);
-            method.setAccessible(true);
             InvocationTargetException error = assertThrows(InvocationTargetException.class,
-                    () -> method.invoke(task, jar.toFile(), directory.resolve("cache")));
+                    () -> extractZipSources(task, jar.toFile(), directory.resolve("cache")));
             assertTrue(error.getCause() instanceof FileUtils.UnsafeArchiveEntryException);
         }
         assertFalse(Files.exists(directory.resolve("outside.js")));
@@ -128,11 +126,23 @@ class FileUtilsExtractionTest {
         Path jar = archive("pkg/good.js", "pkg/nested/other.js");
         for (Object task : new Object[]{new FinalTask(null, null, null), new BundleJarTask(null, null, null)}) {
             Path root = directory.resolve(task.getClass().getSimpleName());
-            var method = task.getClass().getDeclaredMethod("extractZipSources", File.class, Path.class);
-            method.setAccessible(true);
-            method.invoke(task, jar.toFile(), root);
+            extractZipSources(task, jar.toFile(), root);
             assertEquals("contents", Files.readString(root.resolve("good.js")));
             assertEquals("contents", Files.readString(root.resolve("nested/other.js")));
+        }
+    }
+
+    /** Calls the task's private extractZipSources (BundleJarTask's also records the files it wrote). */
+    private static void extractZipSources(Object task, File jar, Path root) throws Exception {
+        if (task instanceof BundleJarTask) {
+            var method = BundleJarTask.class.getDeclaredMethod("extractZipSources", File.class, Path.class,
+                    java.util.Set.class);
+            method.setAccessible(true);
+            method.invoke(task, jar, root, new java.util.HashSet<Path>());
+        } else {
+            var method = task.getClass().getDeclaredMethod("extractZipSources", File.class, Path.class);
+            method.setAccessible(true);
+            method.invoke(task, jar, root);
         }
     }
 
