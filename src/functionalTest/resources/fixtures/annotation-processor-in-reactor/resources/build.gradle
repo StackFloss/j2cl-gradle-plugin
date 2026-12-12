@@ -1,5 +1,5 @@
 plugins {
-    id 'org.treblereel.j2cl.library'
+    id 'com.stackfloss.j2cl.library'
 }
 
 // Like the Maven fixture, src/main/java is a resource directory too.

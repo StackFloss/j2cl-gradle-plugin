@@ -420,7 +420,7 @@ public abstract class J2clCompileTask extends DefaultTask {
                 }
                 throw new GradleException("Project '" + project.getProjectPath() + "' is a runtime dependency of "
                         + "this J2CL build, so J2CL compiles it from source, but it doesn't apply the "
-                        + "'org.treblereel.j2cl.library' plugin. Apply that plugin to it.");
+                        + "'com.stackfloss.j2cl.library' plugin. Apply that plugin to it.");
             }
             CompileRequest.Node node = new CompileRequest.Node();
             node.id = key;

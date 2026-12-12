@@ -1,5 +1,5 @@
 plugins {
-    id 'org.treblereel.j2cl.library'
+    id 'com.stackfloss.j2cl.library'
 }
 
 dependencies {
