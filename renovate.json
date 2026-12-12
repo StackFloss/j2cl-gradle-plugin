@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Runtime dependencies end up in the published POM, so only CI-only and test-only updates merge on their own; releasing stays a separate, manual step (README, Releasing).",
   "extends": ["config:recommended"],
+  "ignorePaths": ["src/functionalTest/resources/fixtures/**"],
   "timezone": "America/Los_Angeles",
   "schedule": ["before 6am on monday"],
   "minimumReleaseAge": "3 days",
@@ -40,6 +41,11 @@
     {
       "matchPackageNames": ["com.google.protobuf:*", "com.google.protobuf"],
       "groupName": "Protobuf"
+    },
+    {
+      "description": "The release builds on JDK 21, the oldest JDK the plugin supports (the Build workflow also tests 25).",
+      "matchDepNames": ["java-jdk"],
+      "enabled": false
     }
   ]
 }
