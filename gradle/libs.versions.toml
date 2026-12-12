@@ -8,6 +8,7 @@ junit = "5.14.4"
 htmlunit = "5.5.0"
 selenium = "4.48.0"
 protobufPlugin = "0.9.5"
+mavenPublish = "0.37.0"
 
 [libraries]
 j2cl-transpiler = { module = "org.treblereel.j2cl:transpiler", version.ref = "j2cl" }
@@ -30,3 +31,4 @@ selenium-htmlunitDriver = { module = "org.seleniumhq.selenium:htmlunit3-driver",
 
 [plugins]
 protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
+mavenPublish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }

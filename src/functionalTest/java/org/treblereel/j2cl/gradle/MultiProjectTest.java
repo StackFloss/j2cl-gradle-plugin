@@ -60,7 +60,7 @@ class MultiProjectTest {
         BuildResult result = Fixtures.runner(projectDir, ":app:j2clCompile").buildAndFail();
 
         assertTrue(result.getOutput().contains("Project ':lib' is a runtime dependency"), result.getOutput());
-        assertTrue(result.getOutput().contains("org.treblereel.j2cl.library"), result.getOutput());
+        assertTrue(result.getOutput().contains("com.stackfloss.j2cl.library"), result.getOutput());
     }
 
     @Test

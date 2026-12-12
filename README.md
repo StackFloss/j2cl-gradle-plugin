@@ -6,10 +6,26 @@ the Closure Compiler and Binaryen. It is a Gradle port of the Maven plugin
 
 ## Usage
 
+The plugin is published to Maven Central, which Gradle doesn't search for plugins by default. Add it to the
+plugin repositories in `settings.gradle`, and give the version there once for every project of the build:
+
+```groovy
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+    plugins {
+        id 'com.stackfloss.j2cl' version '0.1.1'
+        id 'com.stackfloss.j2cl.library' version '0.1.1'
+    }
+}
+```
+
 ```groovy
 // The application
 plugins {
-    id 'org.treblereel.j2cl'
+    id 'com.stackfloss.j2cl'
 }
 
 dependencies {
@@ -26,7 +42,7 @@ j2cl {
 ```groovy
 // Every project the application depends on at runtime: J2CL transpiles it from source
 plugins {
-    id 'org.treblereel.j2cl.library'
+    id 'com.stackfloss.j2cl.library'
 }
 ```
 
@@ -166,3 +182,19 @@ j2cl {
 ```
 
 The plugin targets Java 21 bytecode (`--release 21`) and builds with any JDK 17+ that can run Gradle 9.
+
+## Releasing
+
+Releases go to Maven Central under `com.stackfloss.j2cl`, from the `Release` workflow:
+
+1. Set `version` in `gradle.properties` to the release version and merge it to `main`.
+2. Tag that commit `v<version>` (e.g. `v0.1.1`) and push the tag. The workflow checks that the tag matches
+   `version`, runs the full build, then signs the artifacts and uploads them to the Central Portal.
+3. In the [Central Portal](https://central.sonatype.com/publishing/deployments), check the validated deployment
+   and click **Publish**. It appears on Maven Central within about half an hour, and can't be removed or
+   replaced after that, so a fix needs a new version.
+
+The workflow reads four repository secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal
+user token) and `SIGNING_KEY` and `SIGNING_KEY_PASSWORD` (the ASCII-armored release signing key, fingerprint
+`04152D6241FAF6C629137674032EBF7B23120BE8`, and its passphrase). `./gradlew publishToMavenLocal` builds the same
+artifacts locally, unsigned, for checking.

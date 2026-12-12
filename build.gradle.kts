@@ -1,13 +1,10 @@
 plugins {
     `java-gradle-plugin`
     alias(libs.plugins.protobuf)
+    alias(libs.plugins.mavenPublish)
 }
 
 description = "Gradle plugin for transpiling Java to JavaScript/WASM using J2CL and Google Closure Compiler"
-
-java {
-    withSourcesJar()
-}
 
 // Java 21 bytecode, built with whichever JDK runs Gradle (17+). The ported code only uses
 // exported JDK APIs (javac internals are reached via reflection), so --release is enough.
@@ -130,16 +127,58 @@ gradlePlugin {
     testSourceSets(functionalTest)
     plugins {
         create("j2cl") {
-            id = "org.treblereel.j2cl"
+            id = "com.stackfloss.j2cl"
             displayName = "J2CL Gradle Plugin"
             description = project.description
             implementationClass = "org.treblereel.j2cl.gradle.J2clPlugin"
         }
         create("j2clLibrary") {
-            id = "org.treblereel.j2cl.library"
+            id = "com.stackfloss.j2cl.library"
             displayName = "J2CL Gradle Plugin (library)"
             description = "Makes a project's sources available to the J2CL builds of projects that depend on it"
             implementationClass = "org.treblereel.j2cl.gradle.J2clLibraryPlugin"
+        }
+    }
+}
+
+// --- Publishing to Maven Central -------------------------------------------------------------
+//
+// The plugin publishes the jar with sources and javadoc jars, plus a marker artifact for each plugin
+// id above. Credentials and the signing key come from Gradle properties, which the release workflow
+// sets from repository secrets: mavenCentralUsername, mavenCentralPassword, signingInMemoryKey and
+// signingInMemoryKeyPassword.
+
+mavenPublishing {
+    // Uploads and validates the deployment; it is released from the Central Portal's Deployments page.
+    publishToMavenCentral()
+    // Only sign when a key is available, so publishToMavenLocal works without one.
+    if (providers.gradleProperty("signingInMemoryKey").isPresent) {
+        signAllPublications()
+    }
+
+    pom {
+        name = "J2CL Gradle Plugin"
+        description = project.description
+        url = "https://github.com/StackFloss/j2cl-gradle-plugin"
+        inceptionYear = "2026"
+        licenses {
+            license {
+                name = "The Apache License, Version 2.0"
+                url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                distribution = "repo"
+            }
+        }
+        developers {
+            developer {
+                id = "stackfloss"
+                name = "StackFloss"
+                url = "https://github.com/StackFloss"
+            }
+        }
+        scm {
+            url = "https://github.com/StackFloss/j2cl-gradle-plugin"
+            connection = "scm:git:https://github.com/StackFloss/j2cl-gradle-plugin.git"
+            developerConnection = "scm:git:ssh://git@github.com/StackFloss/j2cl-gradle-plugin.git"
         }
     }
 }

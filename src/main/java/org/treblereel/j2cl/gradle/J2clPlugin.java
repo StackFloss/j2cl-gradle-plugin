@@ -36,7 +36,7 @@ import org.treblereel.j2cl.plugin.context.BuildContext;
 
 /**
  * {@code org.treblereel.j2cl}: compiles the project's application with J2CL ({@code j2clCompile}, run by
- * {@code assemble}) and runs its J2CL tests ({@code j2clTest}, run by {@code check}). It applies {@code org.treblereel.j2cl.library}; every other project the application depends on at
+ * {@code assemble}) and runs its J2CL tests ({@code j2clTest}, run by {@code check}). It applies {@code com.stackfloss.j2cl.library}; every other project the application depends on at
  * runtime applies that one too.
  */
 public class J2clPlugin implements Plugin<Project> {

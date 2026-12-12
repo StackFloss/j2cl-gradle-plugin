@@ -21,7 +21,7 @@ class J2clPluginFunctionalTest {
         Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'fixture'\n");
         Files.writeString(projectDir.resolve("build.gradle"), """
                 plugins {
-                    id 'org.treblereel.j2cl'
+                    id 'com.stackfloss.j2cl'
                 }
                 tasks.register('checkJava') {
                     def applied = project.plugins.hasPlugin('java')

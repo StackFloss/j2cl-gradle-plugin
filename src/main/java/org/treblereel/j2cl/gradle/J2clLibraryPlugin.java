@@ -18,7 +18,7 @@ import org.gradle.api.tasks.compile.JavaCompile;
 import org.treblereel.j2cl.gradle.worker.ModuleDescriptor;
 
 /**
- * {@code org.treblereel.j2cl.library}: makes a project's main sources available to the J2CL builds of the projects
+ * {@code com.stackfloss.j2cl.library}: makes a project's main sources available to the J2CL builds of the projects
  * that depend on it. J2CL transpiles every project of the build from source, so each project that a J2CL application
  * depends on at runtime applies this plugin. It adds no compilation of its own.
  */

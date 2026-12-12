@@ -15,11 +15,11 @@ public enum OutputTypes {
      * un-stripped bytecode for a project and all of its resources (so
      * that downstream projects can look for those resources on the
      * classpath), but also presently ends up holding generated resources
-     * (so that the {@link #GENERATED_SOURCES} task can copy them out),
+     * (so that a generated-sources step can copy them out),
      * and at that point it might as well contain the original Java
      * sources too, unstripped. Including those sources however means
      * that this becomes the source of truth for stripping sources,
-     * rather than the union of {@link #INPUT_SOURCES} and {@link #GENERATED_SOURCES}.
+     * rather than the union of {@link #INPUT_SOURCES} and the generated sources.
      * This conflict arises since there could be .js files in the original
      * sources, and we must copy them here since downstream projects
      * could require them on the classpath - and after APT runs, we can't
