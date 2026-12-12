@@ -141,11 +141,20 @@ public class BundleJarTask extends TaskInput {
         BasicFileAttributes source = Files.readAttributes(from, BasicFileAttributes.class);
         if (Files.isRegularFile(to, LinkOption.NOFOLLOW_LINKS)) {
             BasicFileAttributes target = Files.readAttributes(to, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-            if (target.size() == source.size() && target.lastModifiedTime().equals(source.lastModifiedTime())) {
+            if (target.size() == source.size() && sameTime(target.lastModifiedTime(), source.lastModifiedTime())) {
                 return;
             }
         }
         Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+    }
+
+    /**
+     * Whether two modification times match to the millisecond. A copied or reset time isn't always stored as
+     * precisely as the original (it depends on the JDK and the filesystem), so an exact comparison can fail for a file
+     * that didn't change, and it would then be written again on every build.
+     */
+    static boolean sameTime(FileTime a, FileTime b) {
+        return a.toMillis() == b.toMillis();
     }
 
     /**
@@ -413,7 +422,7 @@ public class BundleJarTask extends TaskInput {
                         && Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
                     BasicFileAttributes existing = Files.readAttributes(target, BasicFileAttributes.class,
                             LinkOption.NOFOLLOW_LINKS);
-                    if (existing.size() == entry.getSize() && existing.lastModifiedTime().equals(time)) {
+                    if (existing.size() == entry.getSize() && sameTime(existing.lastModifiedTime(), time)) {
                         written.add(target);
                         continue;
                     }
