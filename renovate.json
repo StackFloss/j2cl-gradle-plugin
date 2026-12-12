@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Runtime dependencies end up in the published POM, so only CI-only and test-only updates merge on their own; releasing stays a separate, manual step (README, Releasing).",
+  "extends": ["config:recommended"],
+  "timezone": "America/Los_Angeles",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "platformAutomerge": true,
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "Pinned action digests and versions: CI only, never published.",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions",
+      "automerge": true
+    },
+    {
+      "description": "Gradle wrapper patch releases.",
+      "matchManagers": ["gradle-wrapper"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true
+    },
+    {
+      "description": "Test-only libraries: not in the published POM.",
+      "matchPackageNames": ["org.junit:junit-bom", "org.htmlunit:htmlunit"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
+      "description": "J2CL and Closure must stay compatible, and the J2CL version is the plugin's default for users: one PR, always reviewed. Versions are dates (v20260906-1).",
+      "matchPackageNames": ["org.treblereel.j2cl:*", "com.google.javascript:closure-compiler-*"],
+      "groupName": "J2CL and Closure Compiler",
+      "versioning": "regex:^v(?<major>\\d{4})(?<minor>\\d{2})(?<patch>\\d{2})(?:-(?<build>\\d+))?$",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["org.seleniumhq.selenium:*"],
+      "groupName": "Selenium"
+    },
+    {
+      "matchPackageNames": ["com.google.protobuf:*", "com.google.protobuf"],
+      "groupName": "Protobuf"
+    }
+  ]
+}
