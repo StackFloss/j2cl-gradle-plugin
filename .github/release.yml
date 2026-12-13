@@ -1,0 +1,10 @@
+# Groups the notes of GitHub releases, which the Release workflow generates from the PRs merged since the previous
+# tag. Renovate labels its PRs "dependencies".
+changelog:
+  categories:
+    - title: Changes
+      labels: ["*"]
+      exclude:
+        labels: [dependencies]
+    - title: Dependency updates
+      labels: [dependencies]
