@@ -75,6 +75,9 @@ public final class ReactorCacheInvalidation {
     }
 
     private static boolean hasChanged(Dependency module, Path outputDirectory) {
+        // First, even for a module with no marker: this takes its hash before any stage reads its sources, so the
+        // markers this build writes describe the sources it used (SourceDependency.getHash()).
+        String hash = module.getHash();
         Path marker = outputDirectory.resolve(module.key()).resolve(".success");
         if (!Files.isRegularFile(marker)) {
             return true;
@@ -82,7 +85,7 @@ public final class ReactorCacheInvalidation {
         try {
             BuildStatus status = new Gson().fromJson(Files.readString(marker), BuildStatus.class);
             return status == null || status.getHash() == null || status.getOutputTypes() == null
-                    || !status.getHash().equals(module.getHash());
+                    || !status.getHash().equals(hash);
         } catch (JsonParseException e) {
             return true;
         } catch (IOException e) {
