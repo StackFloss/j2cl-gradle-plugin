@@ -185,14 +185,19 @@ The plugin targets Java 21 bytecode (`--release 21`) and builds with any JDK 17+
 
 ## Releasing
 
-Releases go to Maven Central under `com.stackfloss.j2cl`, from the `Release` workflow:
+Releases go to Maven Central under `com.stackfloss.j2cl`, from the `Release` workflow. Pushing the tag is the
+release: a version on Maven Central can never be removed or replaced, so a fix always needs a new version.
 
 1. Set `version` in `gradle.properties` to the release version and merge it to `main`.
-2. Tag that commit `v<version>` (e.g. `v0.1.1`) and push the tag. The workflow checks that the tag matches
-   `version`, runs the full build, then signs the artifacts and uploads them to the Central Portal.
-3. In the [Central Portal](https://central.sonatype.com/publishing/deployments), check the validated deployment
-   and click **Publish**. It appears on Maven Central within about half an hour, and can't be removed or
-   replaced after that, so a fix needs a new version.
+2. Tag the merge commit `v<version>` (e.g. `v0.1.1`) and push the tag. Only org and repository admins can push `v*`
+   tags (tag ruleset "release tags").
+3. The workflow checks that the tag matches `version` and is on `main`, and runs the full build.
+4. Approve the **release** deployment on the workflow run's page (the `release` environment requires a reviewer).
+   The workflow then signs the artifacts, uploads them, and releases them once Central has validated them. They
+   appear on Maven Central within about half an hour.
+5. It creates a GitHub release with notes generated from the PRs merged since the previous tag, grouped as in
+   `.github/release.yml` (Renovate's dependency updates in a section of their own). Edit the notes on GitHub to add a
+   summary, e.g. breaking changes.
 
 The workflow reads four repository secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal
 user token) and `SIGNING_KEY` and `SIGNING_KEY_PASSWORD` (the ASCII-armored release signing key, fingerprint
