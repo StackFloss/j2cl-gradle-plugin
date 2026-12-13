@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Runtime dependencies end up in the published POM, so only CI-only and test-only updates merge on their own; releasing stays a separate, manual step (README, Releasing).",
+  "description": "Updates merge on their own once the required checks pass, except major versions (other than GitHub Actions) and J2CL/Closure, which are reviewed. Merging doesn't publish: releasing stays a separate, manual step (README, Releasing).",
   "extends": ["config:recommended"],
   "ignorePaths": ["src/functionalTest/resources/fixtures/**"],
   "timezone": "America/Los_Angeles",
@@ -10,21 +10,14 @@
   "labels": ["dependencies"],
   "packageRules": [
     {
+      "description": "Minor, patch and digest updates of everything else. Rules below take precedence.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "automerge": true
+    },
+    {
       "description": "Pinned action digests and versions: CI only, never published.",
       "matchManagers": ["github-actions"],
       "groupName": "GitHub Actions",
-      "automerge": true
-    },
-    {
-      "description": "Gradle wrapper patch releases.",
-      "matchManagers": ["gradle-wrapper"],
-      "matchUpdateTypes": ["patch"],
-      "automerge": true
-    },
-    {
-      "description": "Test-only libraries: not in the published POM.",
-      "matchPackageNames": ["org.junit:junit-bom", "org.htmlunit:htmlunit"],
-      "matchUpdateTypes": ["minor", "patch"],
       "automerge": true
     },
     {
