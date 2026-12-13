@@ -36,6 +36,8 @@ public class SourceDependency implements Dependency {
     private final List<Path> annotationProcessorResources;
     private final List<Path> hashInputs;
     private final String fingerprint;
+    // Taken once, at the first getHash(); stages run in parallel, so it is read and set safely
+    private volatile String hash;
 
     private SourceDependency(Builder builder) {
         this.groupId = Objects.requireNonNull(builder.groupId, "groupId");
@@ -159,8 +161,33 @@ public class SourceDependency implements Dependency {
         return result.stream().distinct().toList();
     }
 
+    /**
+     * The hash of the module's inputs as they were at the first call, returned unchanged by every later one.
+     *
+     * <p>Stages record this hash in their success markers, and the next build skips a stage whose marker matches. It
+     * must therefore describe the files as they were before any stage read them: a hash taken when a stage finished
+     * would include a file saved while it ran (j2clWatch), so the next build would take output made from the old
+     * contents as up to date. {@code ReactorCacheInvalidation} makes the first call, before any stage runs. A save during
+     * the build then costs at most one more rebuild, never a stale output.
+     *
+     * <p>So an instance describes one build: create a new one for each build.
+     */
     @Override
     public String getHash() {
+        String result = hash;
+        if (result == null) {
+            synchronized (this) {
+                result = hash;
+                if (result == null) {
+                    result = computeHash();
+                    hash = result;
+                }
+            }
+        }
+        return result;
+    }
+
+    private String computeHash() {
         String inputs = Hashing.hash(getHashPaths());
         if (fingerprint.isEmpty()) return inputs;
         return inputs + com.google.common.hash.Hashing.sha256().hashString(fingerprint, StandardCharsets.UTF_8);
